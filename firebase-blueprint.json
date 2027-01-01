@@ -1,0 +1,328 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado del usuario autenticado con Firebase Auth (Google).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["operator"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "C4Account": {
+      "title": "C4Account",
+      "description": "Cuenta de monitorista C4 con contraseña protegida por hash SHA-256 + salt.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "usuario": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["monitorista", "supervisor"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "usuario", "nombre", "salt", "passwordHash", "role", "createdAt", "updatedAt"]
+    },
+    "Despacho": {
+      "title": "Despacho",
+      "description": "Validación pre-salida anti-suplantación.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "folio": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "cliente": { "type": "string", "maxLength": 160 },
+        "fechaCita": { "type": "string", "maxLength": 20 },
+        "horaCarga": { "type": "string", "maxLength": 20 },
+        "unidad": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "operador": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "telefono": { "type": "string", "maxLength": 40 },
+        "ruta": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sello": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "checks": { "type": "array", "description": "Lista exacta de 6 verificaciones booleanas." },
+        "puntaje": { "type": "number" },
+        "porcentaje": { "type": "number" },
+        "dictamen": { "type": "string", "maxLength": 80 },
+        "hasFoto": { "type": "boolean" },
+        "monitorista": { "type": "string", "maxLength": 160 },
+        "creadoEn": { "type": "string", "maxLength": 40 },
+        "actualizadoEn": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "folio", "cliente", "fechaCita", "horaCarga", "unidad", "operador", "telefono", "ruta", "sello", "checks", "puntaje", "porcentaje", "dictamen", "hasFoto", "monitorista", "creadoEn", "actualizadoEn", "createdAt", "updatedAt"]
+    },
+    "Seguimiento": {
+      "title": "Seguimiento",
+      "description": "Unidad activa en el tablero de seguimiento.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cliente": { "type": "string", "maxLength": 160 },
+        "unidad": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "operador": { "type": "string", "maxLength": 160 },
+        "operadorTel": { "type": "string", "maxLength": 40 },
+        "ruta": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "ubicacion": { "type": "string", "maxLength": 240 },
+        "estatus": {
+          "type": "string",
+          "enum": ["LLEGADA_CARGA", "TERMINO_CARGA", "INICIO_RUTA", "EN_RUTA", "CARGA", "DETENIDA", "ALERTA"]
+        },
+        "ultimaActualizacion": { "type": "string", "maxLength": 40 },
+        "historial": { "type": "array", "description": "Historial cronológico acotado (máx. 200 eventos)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "cliente", "unidad", "operador", "operadorTel", "ruta", "ubicacion", "estatus", "ultimaActualizacion", "historial", "createdAt", "updatedAt"]
+    },
+    "Silencio": {
+      "title": "Silencio",
+      "description": "Monitor de ventana de silencio operativo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unidad": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "riesgo": { "type": "string", "enum": ["ALTO", "MEDIO", "BAJO"] },
+        "ventanaMin": { "type": "number" },
+        "ultimoContacto": { "type": "string", "maxLength": 40 },
+        "venceEn": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "unidad", "riesgo", "ventanaMin", "ultimoContacto", "venceEn", "createdAt", "updatedAt"]
+    },
+    "ForenseEvento": {
+      "title": "ForenseEvento",
+      "description": "Evento de la línea de tiempo (reconstructor de capturas).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hora": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "fuente": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "descripcion": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "hasImagen": { "type": "boolean" },
+        "creadoEn": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "hora", "fuente", "descripcion", "hasImagen", "creadoEn", "createdAt", "updatedAt"]
+    },
+    "ForenseMeta": {
+      "title": "ForenseMeta",
+      "description": "Datos generales del dictamen de línea de tiempo.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cliente": { "type": "string", "maxLength": 160 },
+        "unidad": { "type": "string", "maxLength": 160 },
+        "operador": { "type": "string", "maxLength": 160 },
+        "operadorTel": { "type": "string", "maxLength": 40 },
+        "ruta": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "cliente", "unidad", "operador", "operadorTel", "ruta", "createdAt", "updatedAt"]
+    },
+    "Parada": {
+      "title": "Parada",
+      "description": "Registro del radar de paradas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tramo": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "unidad": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "duracion": { "type": "number" },
+        "motivo": { "type": "string", "enum": ["NO_AUTORIZADA", "ALIMENTOS", "FALLA", "TRAFICO"] },
+        "fechaHora": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "tramo", "unidad", "duracion", "motivo", "fechaHora", "createdAt", "updatedAt"]
+    },
+    "Cliente": {
+      "title": "Cliente",
+      "description": "Catálogo base de clientes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "contacto": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "nombre", "contacto", "createdAt", "updatedAt"]
+    },
+    "Unidad": {
+      "title": "Unidad",
+      "description": "Catálogo base de unidades y placas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eco": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "placas": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "linea": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "eco", "placas", "linea", "createdAt", "updatedAt"]
+    },
+    "Operador": {
+      "title": "Operador",
+      "description": "Catálogo base de operadores.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nombre": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "telefono": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "licencia": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "nombre", "telefono", "licencia", "createdAt", "updatedAt"]
+    },
+    "BitacoraEvento": {
+      "title": "BitacoraEvento",
+      "description": "Registro inmutable de auditoría en la bitácora diaria.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fechaHora": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fecha": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "modulo": {
+          "type": "string",
+          "enum": ["TURNO", "DESPACHO", "SEGUIMIENTO", "SILENCIO", "FORENSE", "FATIGA", "PARADAS", "CATALOGO", "SISTEMA"]
+        },
+        "monitorista": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "accion": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "detalle": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "fechaHora", "fecha", "modulo", "monitorista", "accion", "detalle", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil privado del usuario autenticado (owner-only)."
+    },
+    "/c4_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/C4Account" },
+      "description": "Base de datos de monitoristas C4 con contraseña cifrada (SHA-256 + salt)."
+    },
+    "/despachos/{docId}": {
+      "schema": { "$ref": "#/entities/Despacho" },
+      "description": "Validaciones pre-salida anti-suplantación."
+    },
+    "/seguimiento/{docId}": {
+      "schema": { "$ref": "#/entities/Seguimiento" },
+      "description": "Unidades activas en seguimiento."
+    },
+    "/silencio/{docId}": {
+      "schema": { "$ref": "#/entities/Silencio" },
+      "description": "Unidades en monitoreo de silencio operativo."
+    },
+    "/forense/{docId}": {
+      "schema": { "$ref": "#/entities/ForenseEvento" },
+      "description": "Eventos de línea de tiempo (reconstructor de capturas)."
+    },
+    "/forense_meta/{ownerDocId}": {
+      "schema": { "$ref": "#/entities/ForenseMeta" },
+      "description": "Datos generales del dictamen por cabina/usuario."
+    },
+    "/paradas/{docId}": {
+      "schema": { "$ref": "#/entities/Parada" },
+      "description": "Registros de paradas y detección de patrones repetitivos."
+    },
+    "/clientes/{docId}": {
+      "schema": { "$ref": "#/entities/Cliente" },
+      "description": "Catálogo de clientes."
+    },
+    "/unidades/{docId}": {
+      "schema": { "$ref": "#/entities/Unidad" },
+      "description": "Catálogo de unidades y placas."
+    },
+    "/operadores/{docId}": {
+      "schema": { "$ref": "#/entities/Operador" },
+      "description": "Catálogo de operadores."
+    },
+    "/bitacora/{docId}": {
+      "schema": { "$ref": "#/entities/BitacoraEvento" },
+      "description": "Bitácora inmutable de eventos y auditoría diaria."
+    }
+  }
+}

@@ -1,0 +1,478 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Primitivas globales endurecidas
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && request.auth.uid == ownerId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'rudylopram@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNum(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isValidStr(data.email, 3, 200)
+        && data.email == request.auth.token.email
+        && isValidStr(data.displayName, 1, 120)
+        && data.role == 'operator'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidC4Account(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'usuario', 'nombre', 'salt', 'passwordHash', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'usuario', 'nombre', 'salt', 'passwordHash', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.usuario, 2, 64)
+        && data.usuario.matches('^[a-zA-Z0-9_.\\-]+$')
+        && isValidStr(data.nombre, 1, 120)
+        && isValidStr(data.salt, 8, 128)
+        && isValidStr(data.passwordHash, 64, 128)
+        && data.passwordHash.matches('^[a-f0-9]+$')
+        && (data.role == 'monitorista' || data.role == 'supervisor')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDespacho(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'folio', 'cliente', 'fechaCita', 'horaCarga', 'unidad', 'operador', 'telefono', 'ruta', 'sello', 'checks', 'puntaje', 'porcentaje', 'dictamen', 'hasFoto', 'monitorista', 'creadoEn', 'actualizadoEn', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'folio', 'cliente', 'fechaCita', 'horaCarga', 'unidad', 'operador', 'telefono', 'ruta', 'sello', 'checks', 'puntaje', 'porcentaje', 'dictamen', 'hasFoto', 'monitorista', 'creadoEn', 'actualizadoEn', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.folio, 1, 40)
+        && isValidStr(data.cliente, 0, 160)
+        && isValidStr(data.fechaCita, 0, 20)
+        && isValidStr(data.horaCarga, 0, 20)
+        && isValidStr(data.unidad, 1, 160)
+        && isValidStr(data.operador, 1, 160)
+        && isValidStr(data.telefono, 0, 40)
+        && isValidStr(data.ruta, 1, 200)
+        && isValidStr(data.sello, 1, 120)
+        && data.checks is list
+        && data.checks.size() == 6
+        && data.checks[0] is bool
+        && isValidNum(data.puntaje, 0, 6)
+        && isValidNum(data.porcentaje, 0, 100)
+        && isValidStr(data.dictamen, 1, 80)
+        && data.hasFoto is bool
+        && isValidStr(data.monitorista, 1, 160)
+        && isValidStr(data.creadoEn, 0, 40)
+        && isValidStr(data.actualizadoEn, 0, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeguimiento(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'cliente', 'unidad', 'operador', 'operadorTel', 'ruta', 'ubicacion', 'estatus', 'ultimaActualizacion', 'historial', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'cliente', 'unidad', 'operador', 'operadorTel', 'ruta', 'ubicacion', 'estatus', 'ultimaActualizacion', 'historial', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.cliente, 0, 160)
+        && isValidStr(data.unidad, 1, 160)
+        && isValidStr(data.operador, 0, 160)
+        && isValidStr(data.operadorTel, 0, 40)
+        && isValidStr(data.ruta, 1, 200)
+        && isValidStr(data.ubicacion, 0, 240)
+        && data.estatus in ['LLEGADA_CARGA', 'TERMINO_CARGA', 'INICIO_RUTA', 'EN_RUTA', 'CARGA', 'DETENIDA', 'ALERTA']
+        && isValidStr(data.ultimaActualizacion, 1, 40)
+        && data.historial is list
+        && data.historial.size() <= 200
+        && (data.historial.size() == 0 || data.historial[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSilencio(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'unidad', 'riesgo', 'ventanaMin', 'ultimoContacto', 'venceEn', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'unidad', 'riesgo', 'ventanaMin', 'ultimoContacto', 'venceEn', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.unidad, 1, 160)
+        && data.riesgo in ['ALTO', 'MEDIO', 'BAJO']
+        && isValidNum(data.ventanaMin, 1, 1440)
+        && isValidStr(data.ultimoContacto, 1, 40)
+        && data.venceEn is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForenseEvento(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'hora', 'fuente', 'descripcion', 'hasImagen', 'creadoEn', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'hora', 'fuente', 'descripcion', 'hasImagen', 'creadoEn', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.hora, 1, 20)
+        && isValidStr(data.fuente, 1, 100)
+        && isValidStr(data.descripcion, 1, 2000)
+        && data.hasImagen is bool
+        && isValidStr(data.creadoEn, 0, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForenseMeta(data) {
+      return data.keys().hasAll(['ownerId', 'cliente', 'unidad', 'operador', 'operadorTel', 'ruta', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'cliente', 'unidad', 'operador', 'operadorTel', 'ruta', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidStr(data.cliente, 0, 160)
+        && isValidStr(data.unidad, 0, 160)
+        && isValidStr(data.operador, 0, 160)
+        && isValidStr(data.operadorTel, 0, 40)
+        && isValidStr(data.ruta, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidParada(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'tramo', 'unidad', 'duracion', 'motivo', 'fechaHora', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'tramo', 'unidad', 'duracion', 'motivo', 'fechaHora', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.tramo, 1, 240)
+        && isValidStr(data.unidad, 1, 160)
+        && isValidNum(data.duracion, 0, 100000)
+        && data.motivo in ['NO_AUTORIZADA', 'ALIMENTOS', 'FALLA', 'TRAFICO']
+        && isValidStr(data.fechaHora, 1, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCliente(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'nombre', 'contacto', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'nombre', 'contacto', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.nombre, 1, 160)
+        && isValidStr(data.contacto, 0, 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUnidad(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'eco', 'placas', 'linea', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'eco', 'placas', 'linea', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.eco, 1, 80)
+        && isValidStr(data.placas, 1, 120)
+        && isValidStr(data.linea, 0, 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOperador(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'nombre', 'telefono', 'licencia', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'nombre', 'telefono', 'licencia', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.nombre, 1, 160)
+        && isValidStr(data.telefono, 1, 40)
+        && isValidStr(data.licencia, 0, 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBitacoraEvento(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'fechaHora', 'fecha', 'modulo', 'monitorista', 'accion', 'detalle', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'fechaHora', 'fecha', 'modulo', 'monitorista', 'accion', 'detalle', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidStr(data.fechaHora, 1, 40)
+        && isValidStr(data.fecha, 1, 20)
+        && data.modulo in ['TURNO', 'DESPACHO', 'SEGUIMIENTO', 'SILENCIO', 'FORENSE', 'FATIGA', 'PARADAS', 'CATALOGO', 'SISTEMA']
+        && isValidStr(data.monitorista, 1, 200)
+        && isValidStr(data.accion, 1, 120)
+        && isValidStr(data.detalle, 0, 1500)
+        && data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Colecciones del sistema
+    // ------------------------------------------------------------------
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Perfil privado de usuario autenticado
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Cuentas de monitoristas C4 (usuario y contraseña con hash SHA-256)
+    // ------------------------------------------------------------------
+    match /c4_accounts/{accountId} {
+      allow get: if isValidId(accountId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(accountId) && isVerifiedUser()
+        && isValidC4Account(incoming())
+        && incoming().id == accountId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(accountId)
+        && isValidC4Account(incoming())
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'salt', 'passwordHash', 'role', 'updatedAt']);
+      allow delete: if isValidId(accountId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // Módulo 1: Despachos (Anti-Suplantación)
+    // ------------------------------------------------------------------
+    match /despachos/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidDespacho(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && isValidDespacho(incoming())
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cliente', 'fechaCita', 'horaCarga', 'unidad', 'operador', 'telefono',
+          'ruta', 'sello', 'checks', 'puntaje', 'porcentaje', 'dictamen',
+          'hasFoto', 'monitorista', 'actualizadoEn', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // Módulo 2: Seguimiento Activo
+    // ------------------------------------------------------------------
+    match /seguimiento/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidSeguimiento(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && isValidSeguimiento(incoming())
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ubicacion', 'estatus', 'ultimaActualizacion', 'historial', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // Módulo 3: Silencio Operativo
+    // ------------------------------------------------------------------
+    match /silencio/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidSilencio(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && isValidSilencio(incoming())
+        && (isOwner(existing().ownerId) || isAdmin())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ultimoContacto', 'venceEn', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // Módulo 4: Reconstructor Capturas (eventos + meta)
+    // ------------------------------------------------------------------
+    match /forense/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidForenseEvento(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /forense_meta/{ownerDocId} {
+      allow get: if isValidId(ownerDocId) && (isOwner(ownerDocId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(ownerDocId) && isOwner(ownerDocId)
+        && isValidForenseMeta(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ownerDocId)
+        && isValidForenseMeta(incoming())
+        && (isOwner(ownerDocId) || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cliente', 'unidad', 'operador', 'operadorTel', 'ruta', 'updatedAt'
+        ]);
+      allow delete: if isValidId(ownerDocId) && (isOwner(ownerDocId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // Módulo 6: Radar Paradas
+    // ------------------------------------------------------------------
+    match /paradas/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidParada(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // Módulo 7: Catálogos Base
+    // ------------------------------------------------------------------
+    match /clientes/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidCliente(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /unidades/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidUnidad(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /operadores/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidOperador(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // Módulo 8: Bitácora Diaria y Auditoría (Inmutable / Append-Only)
+    // ------------------------------------------------------------------
+    match /bitacora/{docId} {
+      allow get: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(docId) && isVerifiedUser()
+        && isValidBitacoraEvento(incoming())
+        && incoming().id == docId
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(docId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+  }
+}

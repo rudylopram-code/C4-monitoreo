@@ -1,0 +1,6 @@
+{
+  "name": "C4 Tactical Hub (Zero-API)",
+  "description": "Consola táctica de monitoreo de transporte terrestre y logística C4 autocontenida en un solo archivo HTML con persistencia local, alarmas sonoras Tone.js y exportación PDF directa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
