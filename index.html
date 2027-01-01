@@ -4441,7 +4441,7 @@
 
       async function initOptionalFirebase() {
         try {
-          const resp = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+          const resp = await fetch('./firebase-applet-config.json', { cache: 'no-store' });
           if (!resp.ok) throw new Error('firebase-applet-config.json no encontrado');
           fbCfg = await resp.json();
           if (!fbCfg || !fbCfg.apiKey || !fbCfg.firestoreDatabaseId) {
